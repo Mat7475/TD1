@@ -1,0 +1,132 @@
+﻿@page "/ref"
+@using TD1Front.ViewModels
+@inject ReferencesViewModel ViewModel
+@implements IDisposable
+
+<PageTitle>Gestion des Marques et Types</PageTitle>
+
+<h1>Gestion des Marques et Types</h1>
+
+@if (ViewModel.IsLoading || ViewModel.Marques == null || ViewModel.Types == null)
+{
+    <p><em>Chargement...</em></p>
+}
+else
+{
+    <div class="container-grid">
+        <div class="list-container">
+            <h2>Marques</h2>
+            @if (!ViewModel.Marques.Any())
+            {
+                <p>Aucune marque disponible.</p>
+            }
+            else
+            {
+                <ul class="item-list">
+                    @foreach (var marque in ViewModel.Marques)
+                    {
+                        <li>
+                            <span>@marque.Nom (@marque.NbProduits produits)</span>
+                            <button class="btn-delete" @onclick="() => ViewModel.OuvrirModalMarque(marque.IdMarque, marque.Nom, marque.NbProduits)">
+                                Supprimer
+                            </button>
+                        </li>
+                    }
+                </ul>
+            }
+        </div>
+
+        <div class="list-container">
+            <h2>Types de Produits</h2>
+            @if (!ViewModel.Types.Any())
+            {
+                <p>Aucun type disponible.</p>
+            }
+            else
+            {
+                <ul class="item-list">
+                    @foreach (var type in ViewModel.Types)
+                    {
+                        <li>
+                            <span>@type.Nom (@type.NbProduits produits)</span>
+                            <button class="btn-delete" @onclick="() => ViewModel.OuvrirModalType(type.IdTypeProduit, type.Nom, type.NbProduits)">
+                                Supprimer
+                            </button>
+                        </li>
+                    }
+                </ul>
+            }
+        </div>
+    </div>
+}
+
+@if (ViewModel.AfficherModal)
+{
+    <div class="modal-overlay" @onclick="ViewModel.FermerModal">
+        <div class="modal-content" @onclick:stopPropagation="true">
+            <div class="modal-header">
+                <div class="modal-icon-warning">
+                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path>
+                        <line x1="12" y1="9" x2="12" y2="13"></line>
+                        <line x1="12" y1="17" x2="12.01" y2="17"></line>
+                    </svg>
+                </div>
+                <h3 class="modal-title">Confirmer la suppression</h3>
+            </div>
+
+            <div class="modal-body">
+                <p class="modal-question">
+                    Voulez-vous vraiment supprimer @(ViewModel.SelectedType == "marque" ? "la marque" : "le type")
+                    <strong class="highlight-name">@ViewModel.SelectedNom</strong> ?
+                </p>
+
+                @if (ViewModel.SelectedNbProduits > 0)
+                {
+                    <div class="modal-warning-box">
+                        <div>
+                            <p>Cette action supprimera également <strong>@ViewModel.SelectedNbProduits produit@(ViewModel.SelectedNbProduits > 1 ? "s" : "")</strong> associé@(ViewModel.SelectedNbProduits > 1 ? "s" : "").</p>
+                        </div>
+                    </div>
+                }
+                else
+                {
+                    <p class="modal-info">Aucun produit n'est associé à cet élément.</p>
+                }
+            </div>
+
+            <div class="modal-footer">
+                <strong>Attention cette action est irréversible.</strong>
+                <button class="btn btn-cancel" @onclick="ViewModel.FermerModal">
+                    Annuler
+                </button>
+                <button class="btn btn-danger" @onclick="ConfirmerSuppressionAsync">
+                    Supprimer
+                </button>
+            </div>
+        </div>
+    </div>
+}
+
+@code {
+    protected override async Task OnInitializedAsync()
+    {
+        ViewModel.PropertyChanged += OnViewModelPropertyChanged;
+        await ViewModel.InitialiserAsync();
+    }
+
+    private async Task ConfirmerSuppressionAsync()
+    {
+        await ViewModel.ConfirmerSuppressionAsync();
+    }
+
+    private void OnViewModelPropertyChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
+    {
+        InvokeAsync(StateHasChanged);
+    }
+
+    public void Dispose()
+    {
+        ViewModel.PropertyChanged -= OnViewModelPropertyChanged;
+    }
+}

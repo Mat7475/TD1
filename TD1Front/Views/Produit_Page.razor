@@ -1,0 +1,146 @@
+﻿@page "/"
+@using TD1Front.ViewModels
+@using Microsoft.JSInterop
+@inject ProduitViewModel ViewModel
+@inject IJSRuntime JSRuntime
+@implements IDisposable
+
+<PageTitle>Produits</PageTitle>
+<h1>Produits</h1>
+<p>Ce composant affiche la liste des produits depuis le serveur.</p>
+
+@if (ViewModel.IsLoading || ViewModel.Produits == null || ViewModel.Marques == null || ViewModel.Types == null)
+{
+    <p><em>Chargement...</em></p>
+}
+else
+{
+    <div class="filters" style="margin-bottom:20px;">
+        <input placeholder="Rechercher par nom..."
+               @bind="ViewModel.FilterNom"
+               class="filter-input" />
+
+        <select @bind="ViewModel.FilterMarque" class="filter-input">
+            <option value="">Toutes les marques</option>
+            @foreach (var marque in ViewModel.Marques)
+            {
+                <option value="@marque.IdMarque">@marque.Nom</option>
+            }
+        </select>
+
+        <select @bind="ViewModel.FilterType" class="filter-input">
+            <option value="">Tous les types</option>
+            @foreach (var type in ViewModel.Types)
+            {
+                <option value="@type.IdTypeProduit">@type.Nom</option>
+            }
+        </select>
+
+        <button class="btn-search" @onclick="RechercherAsync">Rechercher</button>
+    </div>
+
+    <div class="produits-grid">
+        @foreach (var produit in ViewModel.Produits)
+        {
+            <div class="produit-card" @onclick="() => OuvrirModalAsync(produit.IdProduit)" style="cursor:pointer;">
+                <img src="@(!string.IsNullOrEmpty(produit.UrlPhoto) ? produit.UrlPhoto : "https://www.rdeeipe.net/wp-content/uploads/2010/12/aucune-photo.jpg")"
+                     alt="@produit.Nom" />
+                <h3>@produit.Nom</h3>
+                <p><strong>Marque :</strong> @produit.Marque</p>
+                <p><strong>Type :</strong> @produit.Type</p>
+            </div>
+        }
+    </div>
+}
+
+@if (ViewModel.AfficherModal && ViewModel.ProduitSelectionne != null)
+{
+    <div class="modal-overlay" @onclick="FermerModal">
+        <div class="modal-content" @onclick:stopPropagation="true">
+            <span class="modal-close" @onclick="FermerModal">&times;</span>
+
+            <div class="modal-body">
+                <div class="modal-image">
+                    <img src="@(!string.IsNullOrEmpty(ViewModel.ProduitSelectionne.UrlPhoto) ? ViewModel.ProduitSelectionne.UrlPhoto : "https://www.rdeeipe.net/wp-content/uploads/2010/12/aucune-photo.jpg")"
+                         alt="@ViewModel.ProduitSelectionne.Nom" />
+                </div>
+
+                <div class="modal-details">
+                    <h2>@ViewModel.ProduitSelectionne.Nom</h2>
+
+                    <div class="detail-item">
+                        <strong>Marque :</strong> @ViewModel.ProduitSelectionne.Marque
+                    </div>
+
+                    <div class="detail-item">
+                        <strong>Type :</strong> @ViewModel.ProduitSelectionne.Type
+                    </div>
+
+                    <div class="detail-item">
+                        <strong>Description :</strong>
+                        <p>@(string.IsNullOrEmpty(ViewModel.ProduitSelectionne.Description) ? "Aucune description disponible" : ViewModel.ProduitSelectionne.Description)</p>
+                    </div>
+
+                    <div class="detail-item">
+                        <strong>Stock :</strong> @ViewModel.ProduitSelectionne.Stock unité(s)
+                        @if (ViewModel.ProduitSelectionne.EnReappro)
+                        {
+                            <span class="badge-reappro">En réapprovisionnement</span>
+                        }
+                    </div>
+
+                    <div class="modal-actions">
+                        <button class="btn-delete" @onclick="SupprimerProduitAsync">Supprimer le produit</button>
+                        <button class="btn-cancel" @onclick="FermerModal">Fermer</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+}
+
+@code {
+    protected override async Task OnInitializedAsync()
+    {
+        ViewModel.PropertyChanged += OnViewModelPropertyChanged;
+        await ViewModel.InitialiserAsync();
+    }
+
+    private async Task RechercherAsync()
+    {
+        await ViewModel.AppliquerFiltresAsync();
+    }
+
+    private async Task OuvrirModalAsync(int idProduit)
+    {
+        await ViewModel.OuvrirModalAsync(idProduit);
+    }
+
+    private void FermerModal()
+    {
+        ViewModel.FermerModal();
+    }
+
+    private async Task SupprimerProduitAsync()
+    {
+        if (ViewModel.ProduitSelectionne != null)
+        {
+            bool confirmation = await JSRuntime.InvokeAsync<bool>("confirm", $"Êtes-vous sûr de vouloir supprimer le produit '{ViewModel.ProduitSelectionne.Nom}' ?");
+
+            if (confirmation)
+            {
+                await ViewModel.SupprimerProduitAsync();
+            }
+        }
+    }
+
+    private void OnViewModelPropertyChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
+    {
+        InvokeAsync(StateHasChanged);
+    }
+
+    public void Dispose()
+    {
+        ViewModel.PropertyChanged -= OnViewModelPropertyChanged;
+    }
+}

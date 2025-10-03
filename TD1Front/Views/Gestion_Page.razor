@@ -1,0 +1,129 @@
+﻿@page "/gestion"
+@using TD1Front.ViewModels
+@inject GestionViewModel ViewModel
+@implements IDisposable
+
+<PageTitle>Gestion</PageTitle>
+
+<h1>Gestion</h1>
+
+@if (ViewModel.IsLoading || ViewModel.Marques == null || ViewModel.Types == null)
+{
+    <p><em>Chargement...</em></p>
+}
+else
+{
+    <!-- ================= FORM AJOUT MARQUE ================= -->
+    <h2>Ajouter une marque</h2>
+    <EditForm Model="ViewModel.NouvelleMarque" OnValidSubmit="AjouterMarqueAsync">
+        <DataAnnotationsValidator />
+        <ValidationSummary />
+
+        <input @bind="ViewModel.NouvelleMarque.Nom" placeholder="Nom de la marque" />
+        <button type="submit">Ajouter marque</button>
+    </EditForm>
+
+    <!-- ================= FORM AJOUT TYPE ================= -->
+    <h2>Ajouter un type de produit</h2>
+    <EditForm Model="ViewModel.NouveauType" OnValidSubmit="AjouterTypeAsync">
+        <DataAnnotationsValidator />
+        <ValidationSummary />
+
+        <input @bind="ViewModel.NouveauType.Nom" placeholder="Nom du type" />
+        <button type="submit">Ajouter type</button>
+    </EditForm>
+
+    <!-- ================= FORM AJOUT PRODUIT ================= -->
+    <h2>Ajouter un produit</h2>
+    <EditForm Model="ViewModel.NouveauProduit" OnValidSubmit="AjouterProduitAsync">
+        <DataAnnotationsValidator />
+        <ValidationSummary />
+
+        <label>
+            Nom :
+            <input @bind="ViewModel.NouveauProduit.Nom" />
+        </label>
+
+        <label>
+            Description :
+            <input @bind="ViewModel.NouveauProduit.Description" />
+        </label>
+
+        <label>
+            Stock Réel :
+            <input type="number" @bind="ViewModel.NouveauProduit.StockReel" min="0" />
+        </label>
+
+        <label>
+            Stock Mini :
+            <input type="number" @bind="ViewModel.NouveauProduit.StockMini" min="0" />
+        </label>
+
+        <label>
+            Stock Maxi :
+            <input type="number" @bind="ViewModel.NouveauProduit.StockMaxi" min="0" />
+        </label>
+
+        <label>
+            URL photo :
+            <input @bind="ViewModel.NouveauProduit.UrlPhoto" />
+        </label>
+
+        <label>
+            Marque :
+            <select @bind="ViewModel.NouveauProduit.Marque">
+                <option value="">-- Choisir une marque --</option>
+                @foreach (var marque in ViewModel.Marques)
+                {
+                    <option value="@marque.Nom">@marque.Nom</option>
+                }
+            </select>
+        </label>
+
+        <label>
+            Type de produit :
+            <select @bind="ViewModel.NouveauProduit.Type">
+                <option value="">-- Choisir un type --</option>
+                @foreach (var type in ViewModel.Types)
+                {
+                    <option value="@type.Nom">@type.Nom</option>
+                }
+            </select>
+        </label>
+
+        <button type="submit">Ajouter produit</button>
+    </EditForm>
+}
+
+@code {
+    protected override async Task OnInitializedAsync()
+    {
+        ViewModel.PropertyChanged += OnViewModelPropertyChanged;
+        await ViewModel.InitialiserAsync();
+    }
+
+    private async Task AjouterProduitAsync()
+    {
+        await ViewModel.AjouterProduitAsync();
+    }
+
+    private async Task AjouterMarqueAsync()
+    {
+        await ViewModel.AjouterMarqueAsync();
+    }
+
+    private async Task AjouterTypeAsync()
+    {
+        await ViewModel.AjouterTypeAsync();
+    }
+
+    private void OnViewModelPropertyChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
+    {
+        InvokeAsync(StateHasChanged);
+    }
+
+    public void Dispose()
+    {
+        ViewModel.PropertyChanged -= OnViewModelPropertyChanged;
+    }
+}
