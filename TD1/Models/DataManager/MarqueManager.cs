@@ -18,7 +18,6 @@ public class MarqueManager : BaseManager<Marque>
         return await _produitContext.Marques.Include(m => m.Produits).ToListAsync();
     }
 
-    // Seule méthode à implémenter
     public override async Task<ActionResult<Marque>> GetByStringAsync(string str)
     {
         if (string.IsNullOrWhiteSpace(str))
